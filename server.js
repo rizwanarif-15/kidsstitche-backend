@@ -41,7 +41,7 @@ app.get("/", (req, res) => {
   res.json({
     message: "Welcome to Kidstiches E-Commerce API",
     documentation: "/api/health",
-    endpoints: { products: "/api/products", orders: "/api/orders", dashboard: "/api/dashboard/stats" },
+    endpoints: { products: "/api/products", orders: "/api/orders", dashboard: "/api/dashboard/stats", banners: "/api/banners" },
   });
 });
 
@@ -55,10 +55,18 @@ async function ensureDatabase() {
       await testConnection();
 
       // Never run schema synchronization during production serverless cold starts.
-      // Production schema changes should be applied through explicit migrations.
       if (process.env.NODE_ENV !== "production") {
         await sequelize.sync();
       }
+
+      // Small dedicated table for the four editable homepage banner images.
+      await sequelize.query(`
+        CREATE TABLE IF NOT EXISTS site_banners (
+          id INTEGER PRIMARY KEY,
+          banners JSONB NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `);
     })().catch((error) => {
       databaseInitialization = undefined;
       throw error;
