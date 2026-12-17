@@ -21,11 +21,14 @@ const sequelize = new Sequelize(databaseUrl || "postgres://localhost:5432/neondb
       rejectUnauthorized: false, // Required for Neon serverless pooler
     },
   },
+  // Keep the per-instance pool small: Vercel can run many serverless instances.
+  // Neon pooled URLs should be used for serverless deployments.
   pool: {
-    max: 10,
+    max: 3,
     min: 0,
-    acquire: 30000,
+    acquire: 15000,
     idle: 10000,
+    evict: 1000,
   },
 });
 
@@ -34,8 +37,8 @@ const testConnection = async () => {
     await sequelize.authenticate();
     console.log(" [Neon DB] Connected successfully to Neon PostgreSQL database.");
   } catch (error) {
-    console.error(" [Neon DB Error] Could not connect to database:", error.message);
-    console.info("💡 Tip: Verify your DATABASE_URL in the .env file with your Neon connection string.");
+    console.error("[Neon DB Error] Could not connect to database:", error.message);
+    throw error;
   }
 };
 
