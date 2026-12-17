@@ -1,0 +1,1 @@
+const app = require("../server");\n\nmodule.exports = app;\n
