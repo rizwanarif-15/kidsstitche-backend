@@ -53,7 +53,12 @@ async function ensureDatabase() {
   if (!databaseInitialization) {
     databaseInitialization = (async () => {
       await testConnection();
-      await sequelize.sync();
+
+      // Never run schema synchronization during production serverless cold starts.
+      // Production schema changes should be applied through explicit migrations.
+      if (process.env.NODE_ENV !== "production") {
+        await sequelize.sync();
+      }
     })().catch((error) => {
       databaseInitialization = undefined;
       throw error;
