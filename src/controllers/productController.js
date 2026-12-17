@@ -18,6 +18,10 @@ const slugify = (text) => {
 // @route   GET /api/products
 exports.getAllProducts = async (req, res, next) => {
   try {
+    // Product catalog is public; let Vercel's CDN reuse it briefly between visits.
+    // Short TTL keeps admin changes visible quickly while reducing repeated DB reads.
+    res.set("Cache-Control", "public, s-maxage=15, stale-while-revalidate=45");
+
     const { category, q, sort, limit = 100, page = 1 } = req.query;
     const where = {};
 
@@ -65,6 +69,7 @@ exports.getAllProducts = async (req, res, next) => {
 exports.getProductBySlug = async (req, res, next) => {
   try {
     const { slug } = req.params;
+    res.set("Cache-Control", "public, s-maxage=15, stale-while-revalidate=45");
     const product = await Product.findOne({ where: { slug } });
 
     if (!product) {
@@ -88,6 +93,7 @@ exports.getProductBySlug = async (req, res, next) => {
 exports.getProductById = async (req, res, next) => {
   try {
     const { id } = req.params;
+    res.set("Cache-Control", "public, s-maxage=15, stale-while-revalidate=45");
     const product = await Product.findByPk(id);
 
     if (!product) {
@@ -259,6 +265,7 @@ exports.deleteProduct = async (req, res, next) => {
 // @route   GET /api/products/categories
 exports.getCategories = async (req, res, next) => {
   try {
+    res.set("Cache-Control", "public, s-maxage=60, stale-while-revalidate=180");
     const products = await Product.findAll({
       attributes: ["category"],
       group: ["category"],
