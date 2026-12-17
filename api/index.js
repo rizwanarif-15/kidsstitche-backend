@@ -1,1 +1,3 @@
-const app = require("../server");\n\nmodule.exports = app;\n
+const app = require("../server");
+
+module.exports = app;
