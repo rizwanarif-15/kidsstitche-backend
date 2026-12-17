@@ -1,28 +1,26 @@
+const { Op } = require("sequelize");
 const { Product, Order } = require("../models");
 
 // @desc    Get dashboard metrics & summary
 // @route   GET /api/dashboard/stats
 exports.getDashboardStats = async (req, res, next) => {
   try {
-    const totalProducts = await Product.count();
-    const totalOrders = await Order.count();
+    // Run compact SQL aggregates in parallel instead of loading every order into Node.js.
+    const [totalProducts, totalOrders, revenueValue, pendingOrdersCount, recentOrders] =
+      await Promise.all([
+        Product.count(),
+        Order.count(),
+        Order.sum("total", {
+          where: { status: { [Op.ne]: "cancelled" } },
+        }),
+        Order.count({ where: { status: "pending" } }),
+        Order.findAll({
+          order: [["createdAt", "DESC"]],
+          limit: 5,
+        }),
+      ]);
 
-    // Calculate total revenue from non-cancelled orders
-    const orders = await Order.findAll({
-      attributes: ["total", "status"],
-    });
-
-    const totalRevenue = orders
-      .filter((o) => o.status !== "cancelled")
-      .reduce((sum, o) => sum + (parseFloat(o.total) || 0), 0);
-
-    const pendingOrdersCount = orders.filter((o) => o.status === "pending").length;
-
-    // Recent 5 orders
-    const recentOrders = await Order.findAll({
-      order: [["createdAt", "DESC"]],
-      limit: 5,
-    });
+    const totalRevenue = Math.round((Number(revenueValue) || 0) * 100) / 100;
 
     res.json({
       success: true,
