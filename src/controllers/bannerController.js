@@ -14,7 +14,7 @@ exports.getBanners = async (req, res, next) => {
 exports.updateBanners = async (req, res, next) => {
   try {
     const expected = process.env.ADMIN_BANNER_API_KEY || "";
-    const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+    const supplied = (req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
     const a = Buffer.from(expected);
     const b = Buffer.from(supplied);
     if (!expected || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
@@ -30,7 +30,7 @@ exports.updateBanners = async (req, res, next) => {
     }
 
     await sequelize.query(
-      "INSERT INTO site_banners (id, banners, updated_at) VALUES (1, :banners::jsonb, NOW()) ON CONFLICT (id) DO UPDATE SET banners = EXCLUDED.banners, updated_at = NOW()",
+      "INSERT INTO site_banners (id, banners, updated_at) VALUES (1, CAST(:banners AS jsonb), NOW()) ON CONFLICT (id) DO UPDATE SET banners = EXCLUDED.banners, updated_at = NOW()",
       { replacements: { banners: JSON.stringify(banners) } }
     );
     res.set("Cache-Control", "no-store");
